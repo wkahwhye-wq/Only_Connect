@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Only Connect Creator & Player</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --tile: #334155;
+      --tile-hover: #475569;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --g0: #1d4ed8;
+      --g1: #047857;
+      --g2: #7e22ce;
+      --g3: #0e7490;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container { width: 100%; max-width: 900px; }
+    h1 { text-align: center; margin-bottom: 12px; color: var(--accent); }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    button {
+      background: var(--tile);
+      color: var(--text);
+      border: 1px solid #475569;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { background: var(--tile-hover); }
+    button.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .panel {
+      display: none;
+      background: var(--card);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+    .panel.active { display: block; }
+    .clue-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .clue-box {
+      background: var(--tile);
+      min-height: 90px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      font-size: 1.05rem;
+      cursor: pointer;
+    }
+    .clue-box.hidden { color: var(--muted); font-style: italic; }
+    .answer-box {
+      margin-top: 12px;
+      padding: 12px;
+      background: #0f172a;
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      display: none;
+    }
+    .wall-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .tile {
+      background: var(--tile);
+      min-height: 76px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      border: 2px solid transparent;
+    }
+    .tile.selected { border-color: #facc15; background: #1e3a8a; }
+    .tile.solved-0 { background: var(--g0); cursor: default; }
+    .tile.solved-1 { background: var(--g1); cursor: default; }
+    .tile.solved-2 { background: var(--g2); cursor: default; }
+    .tile.solved-3 { background: var(--g3); cursor: default; }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+      color: var(--muted);
+    }
+    textarea {
+      width: 100%;
+      height: 320px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.9rem;
+    }
+    .solved-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .solved-item { padding: 10px 12px; border-radius: 6px; font-weight: 500; }
+    @media (max-width: 640px) {
+      .clue-row, .wall-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Only Connect</h1>
+    <div style="text-align:center; margin-bottom:14px; color:var(--muted);" id="episode-title">Loading questions.json...</div>
+
+    <nav>
+      <button class="active" onclick="showTab('r1', this)">Round 1: Connections</button>
+      <button onclick="showTab('r2', this)">Round 2: Sequences</button>
+      <button onclick="showTab('r3', this)">Round 3: Connecting Wall</button>
+      <button onclick="showTab('r4', this)">Round 4: Missing Vowels</button>
+      <button onclick="showTab('editor', this)">Edit / Export JSON</button>
+    </nav>
+
+    <!-- Round 1 -->
+    <div id="r1" class="panel active">
+      <h2 style="margin-top:0;">Round 1: Connections</h2>
+      <div id="r1-container"></div>
+    </div>
+
+    <!-- Round 2 -->
+    <div id="r2" class="panel">
+      <h2 style="margin-top:0;">Round 2: Sequences</h2>
+      <div id="r2-container"></div>
+    </div>
+
+    <!-- Round 3: Wall -->
+    <div id="r3" class="panel">
+      <div class="status-bar">
+        <strong id="wall-name" style="color:var(--text);">Connecting Wall</strong>
+        <span>Time: <strong id="wall-timer">2:30</strong></span>
+        <span>Lives (last 2 groups): <strong id="wall-lives">∞</strong></span>
+      </div>
+      <div id="wall-message" style="min-height:22px; color:#facc15; margin-bottom:8px;"></div>
+      <div id="wall-grid" class="wall-grid"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button onclick="startWallTimer()">Start Timer</button>
+        <button onclick="resolveWall()">Resolve Wall</button>
+        <button onclick="initWall()">Shuffle / Reset</button>
+      </div>
+      <div id="wall-solved" class="solved-list"></div>
+    </div>
+
+    <!-- Round 4 -->
+    <div id="r4" class="panel">
+      <h2 style="margin-top:0;">Round 4: Missing Vowels</h2>
+      <div id="r4-container"></div>
+    </div>
+
+    <!-- Editor / JSON -->
+    <div id="editor" class="panel">
+      <h2 style="margin-top:0;">Edit / Export JSON</h2>
+      <p style="color:var(--muted); margin-top:0;">Edit your questions below, click <strong>Apply Changes</strong> to test them immediately, or <strong>Download questions.json</strong> to upload back to GitHub.</p>
+      <textarea id="json-editor"></textarea>
+      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <button onclick="applyEditorJSON()">Apply Changes</button>
+        <button onclick="downloadJSON()">Download questions.json</button>
+      </div>
+      <div id="editor-msg" style="margin-top:10px; color:#4ade80;"></div>
+    </div>
+  </div>
+
+  <script>
+    let data = null;
+    let wallTiles = [];
+    let selectedIndices = [];
+    let solvedGroups = [];
+    let lives = 3;
+    let timerSeconds = 150;
+    let timerInterval = null;
+
+    const fallbackData = {
+      title: "Sample Episode 1",
+      round1_connections: [
+        { clues: ["Clue 1", "Clue 2", "Clue 3", "Clue 4"], answer: "What connects them" }
+      ],
+      round2_sequences: [
+        { clues: ["1st in sequence", "2nd in sequence", "3rd in sequence"], answer: "4th in sequence (explanation)" }
+      ],
+      round3_walls: [
+        {
+          name: "Wall 1 (Lion)",
+          groups: [
+            { category: "Group A Title", items: ["A1", "A2", "A3", "A4"] },
+            { category: "Group B Title", items: ["B1", "B2", "B3", "B4"] },
+            { category: "Group C Title", items: ["C1", "C2", "C3", "C4"] },
+            { category: "Group D Title", items: ["D1", "D2", "D3", "D4"] }
+          ]
+        }
+      ],
+      round4_missing_vowels: [
+        {
+          category: "Category Name",
+          clues: [{ prompt: "TH QSTN WTH NO VWLS", answer: "The question with no vowels" }]
+        }
+      ]
+    };
+
+    function showTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    async function loadQuestions() {
+      try {
+        const res = await fetch('./questions.json');
+        if (!res.ok) throw new Error('Not found');
+        data = await res.json();
+      } catch (e) {
+        data = fallbackData;
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      document.getElementById('episode-title').textContent = data.title || "Custom Episode";
+      document.getElementById('json-editor').value = JSON.stringify(data, null, 2);
+      renderClueRound('r1-container', data.round1_connections || [], false);
+      renderClueRound('r2-container', data.round2_sequences || [], true);
+      initWall();
+      renderMissingVowels();
+    }
+
+    function renderClueRound(containerId, items, isSequence) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      items.forEach((item, idx) => {
+        const wrap = document.createElement('div');
+        wrap.style.marginBottom = '24px';
+        const row = document.createElement('div');
+        row.className = 'clue-row';
+
+        item.clues.forEach((clue, cIdx) => {
+          const box = document.createElement('div');
+          box.className = 'clue-box hidden';
+          box.textContent = `Click to reveal Clue ${cIdx + 1}`;
+          box.onclick = () => {
+            box.classList.remove('hidden');
+            box.textContent = clue;
+          };
+          row.appendChild(box);
+        });
+
+        if (isSequence && item.clues.length === 3) {
+          const qBox = document.createElement('div');
+          qBox.className = 'clue-box';
+          qBox.style.fontSize = '2rem';
+          qBox.textContent = '?';
+          row.appendChild(qBox);
+        }
+
+        const ansBtn = document.createElement('button');
+        ansBtn.textContent = 'Show Answer';
+        const ansBox = document.createElement('div');
+        ansBox.className = 'answer-box';
+        ansBox.textContent = item.answer;
+        ansBtn.onclick = () => {
+          ansBox.style.display = ansBox.style.display === 'block' ? 'none' : 'block';
+        };
+
+        wrap.innerHTML = `<strong>Question ${idx + 1}</strong>`;
+        wrap.appendChild(row);
+        wrap.appendChild(ansBtn);
+        wrap.appendChild(ansBox);
+        container.appendChild(wrap);
+      });
+    }
+
+    function initWall() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerSeconds = 150;
+      lives = 3;
+      solvedGroups = [];
+      selectedIndices = [];
+      updateTimerDisplay();
+      document.getElementById('wall-lives').textContent = '∞';
+      document.getElementById('wall-message').textContent = '';
+
+      const wall = (data.round3_walls && data.round3_walls[0]) || fallbackData.round3_walls[0];
+      document.getElementById('wall-name').textContent = wall.name || 'Connecting Wall';
+      wallTiles = [];
+      wall.groups.forEach((g, gIdx) => {
+        g.items.forEach(text => {
+          wallTiles.push({ text, group: gIdx, category: g.category, solved: false });
+        });
+      });
+      // Shuffle unsolved tiles
+      for (let i = wallTiles.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [wallTiles[i], wallTiles[j]] = [wallTiles[j], wallTiles[i]];
+      }
+      renderWall();
+    }
+
+    function renderWall() {
+      const grid = document.getElementById('wall-grid');
+      grid.innerHTML = '';
+      wallTiles.forEach((t, idx) => {
+        const div = document.createElement('div');
+        div.className = 'tile';
+        if (t.solved) {
+          div.classList.add(`solved-${solvedGroups.indexOf(t.group)}`);
+        } else if (selectedIndices.includes(idx)) {
+          div.classList.add('selected');
+        }
+        div.textContent = t.text;
+        div.onclick = () => toggleTile(idx);
+        grid.appendChild(div);
+      });
+
+      const list = document.getElementById('wall-solved');
+      list.innerHTML = '';
+      const wall = (data.round3_walls && data.round3_walls[0]) || fallbackData.round3_walls[0];
+      solvedGroups.forEach((gIdx, order) => {
+        const div = document.createElement('div');
+        div.className = 'solved-item';
+        div.style.background = `var(--g${order})`;
+        div.textContent = `${wall.groups[gIdx].category}: ${wall.groups[gIdx].items.join(', ')}`;
+        list.appendChild(div);
+      });
+    }
+
+    function toggleTile(idx) {
+      if (wallTiles[idx].solved || (solvedGroups.length >= 2 && lives <= 0)) return;
+      if (selectedIndices.includes(idx)) {
+        selectedIndices = selectedIndices.filter(i => i !== idx);
+      } else {
+        selectedIndices.push(idx);
+      }
+      if (selectedIndices.length === 4) {
+        checkGroup();
+      } else {
+        renderWall();
+      }
+    }
+
+    function checkGroup() {
+      const picked = selectedIndices.map(i => wallTiles[i]);
+      const firstGroup = picked[0].group;
+      const isMatch = picked.every(t => t.group === firstGroup);
+      const msg = document.getElementById('wall-message');
+
+      if (isMatch) {
+        solvedGroups.push(firstGroup);
+        picked.forEach(t => (t.solved = true));
+        // Move solved tiles to the top
+        wallTiles.sort((a, b) => {
+          if (a.solved && !b.solved) return -1;
+          if (!a.solved && b.solved) return 1;
+          if (a.solved && b.solved) return solvedGroups.indexOf(a.group) - solvedGroups.indexOf(b.group);
+          return 0;
+        });
+        msg.textContent = 'Correct group!';
+        if (solvedGroups.length === 2) {
+          document.getElementById('wall-lives').textContent = lives;
+        }
+        if (solvedGroups.length === 3) {
+          const remainingGroup = [0, 1, 2, 3].find(g => !solvedGroups.includes(g));
+          solvedGroups.push(remainingGroup);
+          wallTiles.forEach(t => (t.solved = true));
+          clearInterval(timerInterval);
+          msg.textContent = 'Wall solved!';
+        }
+      } else {
+        msg.textContent = 'Not a group.';
+        if (solvedGroups.length >= 2) {
+          lives--;
+          document.getElementById('wall-lives').textContent = lives;
+          if (lives <= 0) {
+            msg.textContent = 'Out of lives! Click Resolve Wall to see the groups.';
+            clearInterval(timerInterval);
+          }
+        }
+      }
+      selectedIndices = [];
+      renderWall();
+    }
+
+    function startWallTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        timerSeconds--;
+        updateTimerDisplay();
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval);
+          document.getElementById('wall-message').textContent = "Time's up!";
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const m = Math.floor(timerSeconds / 60);
+      const s = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('wall-timer').textContent = `${m}:${s}`;
+    }
+
+    function resolveWall() {
+      clearInterval(timerInterval);
+      for (let g = 0; g < 4; g++) {
+        if (!solvedGroups.includes(g)) solvedGroups.push(g);
+      }
+      wallTiles.forEach(t => (t.solved = true));
+      wallTiles.sort((a, b) => solvedGroups.indexOf(a.group) - solvedGroups.indexOf(b.group));
+      renderWall();
+    }
+
+    function renderMissingVowels() {
+      const container = document.getElementById('r4-container');
+      container.innerHTML = '';
+      (data.round4_missing_vowels || []).forEach(cat => {
+        const block = document.createElement('div');
+        block.style.marginBottom = '20px';
+        block.innerHTML = `<h3 style="color:var(--accent); margin-bottom:8px;">${cat.category}</h3>`;
+        cat.clues.forEach(c => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:12px; border-radius:8px; margin-bottom:8px; gap:10px; flex-wrap:wrap;';
+          const text = document.createElement('span');
+          text.style.fontWeight = '700';
+          text.textContent = c.prompt;
+          const btn = document.createElement('button');
+          btn.textContent = 'Reveal';
+          btn.onclick = () => {
+            text.textContent = `${c.prompt}  →  ${c.answer}`;
+            btn.disabled = true;
+          };
+          row.appendChild(text);
+          row.appendChild(btn);
+          block.appendChild(row);
+        });
+        container.appendChild(block);
+      });
+    }
+
+    function applyEditorJSON() {
+      const msg = document.getElementById('editor-msg');
+      try {
+        data = JSON.parse(document.getElementById('json-editor').value);
+        renderAll();
+        msg.style.color = '#4ade80';
+        msg.textContent = 'JSON applied! Check the round tabs to play your updated questions.';
+      } catch (e) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Invalid JSON: ' + e.message;
+      }
+    }
+
+    function downloadJSON() {
+      const blob = new Blob([document.getElementById('json-editor').value], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'questions.json';
+      a.click();
+    }
+
+    loadQuestions();
+  </script>
+</body>
+</html>
