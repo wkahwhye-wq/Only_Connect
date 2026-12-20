@@ -13,6 +13,8 @@
       --accent: #38bdf8;
       --text: #f8fafc;
       --muted: #94a3b8;
+      --danger: #ef4444;
+      --ok: #22c55e;
       --g0: #1d4ed8;
       --g1: #047857;
       --g2: #7e22ce;
@@ -23,31 +25,79 @@
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      padding: 20px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
-    .container { width: 100%; max-width: 900px; }
-    h1 { text-align: center; margin-bottom: 12px; color: var(--accent); }
+    .container { width: 100%; max-width: 960px; }
+    h1 { text-align: center; margin: 0 0 6px; color: var(--accent); }
+    .subtitle { text-align: center; margin-bottom: 14px; color: var(--muted); font-size: 0.95rem; }
+
+    /* Scoreboard */
+    .scoreboard {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .team-card {
+      background: var(--card);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 280px;
+      justify-content: space-between;
+    }
+    .team-name {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1rem;
+      width: 110px;
+      padding: 4px;
+      border-radius: 6px;
+    }
+    .team-name:focus { outline: none; border-color: var(--accent); background: #0f172a; }
+    .team-score {
+      font-family: ui-monospace, monospace;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+      min-width: 36px;
+      text-align: center;
+    }
+    .score-btns { display: flex; gap: 4px; }
+    .score-btns button { padding: 5px 8px; font-size: 0.8rem; }
+
     nav {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       justify-content: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     button {
       background: var(--tile);
       color: var(--text);
       border: 1px solid #475569;
-      padding: 10px 16px;
+      padding: 9px 14px;
       border-radius: 8px;
       cursor: pointer;
       font-weight: 600;
     }
     button:hover { background: var(--tile-hover); }
     button.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    button.danger { background: #7f1d1d; border-color: #991b1b; }
+    button.small { padding: 6px 10px; font-size: 0.85rem; }
+
     .panel {
       display: none;
       background: var(--card);
@@ -56,7 +106,8 @@
       border: 1px solid #334155;
     }
     .panel.active { display: block; }
-    .round-timer-bar {
+
+    .round-timer-bar, .toolbar {
       display: flex;
       align-items: center;
       gap: 10px;
@@ -64,7 +115,7 @@
       background: #0f172a;
       padding: 10px 14px;
       border-radius: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       border: 1px solid #334155;
     }
     .timer-display {
@@ -75,12 +126,7 @@
       min-width: 58px;
     }
     .timer-display.low { color: #f87171; }
-    .q-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
+    .q-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .points-badge {
       background: #0f172a;
       border: 1px solid var(--accent);
@@ -151,35 +197,87 @@
       margin-bottom: 10px;
       color: var(--muted);
     }
-    textarea {
-      width: 100%;
-      height: 320px;
-      background: #0f172a;
-      color: #e2e8f0;
-      border: 1px solid #475569;
-      border-radius: 8px;
-      padding: 12px;
-      font-family: ui-monospace, monospace;
-      font-size: 0.9rem;
-    }
     .solved-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
     .solved-item { padding: 10px 12px; border-radius: 6px; font-weight: 500; }
+
+    /* Creator Form Styles */
+    input[type="text"], textarea, select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+    }
+    input[type="text"] { width: 100%; }
+    textarea {
+      width: 100%;
+      height: 260px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.85rem;
+    }
+    .form-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+    .row-flex { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+    .row-flex > input { flex: 1; min-width: 160px; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 20px 0 10px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 6px;
+    }
+    .msg { font-size: 0.9rem; margin-top: 8px; min-height: 20px; }
     @media (max-width: 640px) {
-      .clue-row, .wall-grid { grid-template-columns: repeat(2, 1fr); }
+      .clue-row, .wall-grid, .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>Only Connect</h1>
-    <div style="text-align:center; margin-bottom:14px; color:var(--muted);" id="episode-title">Loading questions.json...</div>
+    <div class="subtitle" id="episode-title">Loading episode...</div>
+
+    <!-- Scoreboard -->
+    <div class="scoreboard">
+      <div class="team-card">
+        <input type="text" class="team-name" value="Team A" aria-label="Team A Name" />
+        <span class="team-score" id="score-a">0</span>
+        <div class="score-btns">
+          <button onclick="addScore('a', -1)">-1</button>
+          <button onclick="addScore('a', 1)">+1</button>
+          <button onclick="addScore('a', 2)">+2</button>
+          <button onclick="addScore('a', 3)">+3</button>
+          <button onclick="addScore('a', 5)">+5</button>
+        </div>
+      </div>
+      <div class="team-card">
+        <input type="text" class="team-name" value="Team B" aria-label="Team B Name" />
+        <span class="team-score" id="score-b">0</span>
+        <div class="score-btns">
+          <button onclick="addScore('b', -1)">-1</button>
+          <button onclick="addScore('b', 1)">+1</button>
+          <button onclick="addScore('b', 2)">+2</button>
+          <button onclick="addScore('b', 3)">+3</button>
+          <button onclick="addScore('b', 5)">+5</button>
+        </div>
+      </div>
+    </div>
 
     <nav>
       <button class="active" onclick="showTab('r1', this)">Round 1: Connections</button>
       <button onclick="showTab('r2', this)">Round 2: Sequences</button>
       <button onclick="showTab('r3', this)">Round 3: Connecting Wall</button>
       <button onclick="showTab('r4', this)">Round 4: Missing Vowels</button>
-      <button onclick="showTab('editor', this)">Edit / Export JSON</button>
+      <button onclick="showTab('editor', this)">Creator / Share / Export</button>
     </nav>
 
     <!-- Round 1 -->
@@ -210,6 +308,7 @@
 
     <!-- Round 3: Wall -->
     <div id="r3" class="panel">
+      <div class="toolbar" id="wall-switcher"></div>
       <div class="status-bar">
         <strong id="wall-name" style="color:var(--text);">Connecting Wall</strong>
         <span>Time: <strong id="wall-timer" class="timer-display" style="font-size:1.1rem;">2:30</strong></span>
@@ -239,21 +338,75 @@
       <div id="r4-container"></div>
     </div>
 
-    <!-- Editor / JSON -->
+    <!-- Creator / Share / Export -->
     <div id="editor" class="panel">
-      <h2 style="margin-top:0;">Edit / Export JSON</h2>
-      <p style="color:var(--muted); margin-top:0;">Edit your questions below, click <strong>Apply Changes</strong> to test them immediately, or <strong>Download questions.json</strong> to upload back to GitHub.</p>
-      <textarea id="json-editor"></textarea>
-      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-        <button onclick="applyEditorJSON()">Apply Changes</button>
+      <h2 style="margin-top:0;">Creator, Episodes & Sharing</h2>
+
+      <div class="toolbar">
+        <button class="primary" onclick="applyFormToGame()">Apply Changes to Game</button>
         <button onclick="downloadJSON()">Download questions.json</button>
+        <button onclick="copyShareLink()">Copy Share Link</button>
+        <button onclick="toggleRawJSON()" id="toggle-raw-btn">Show Raw JSON</button>
+        <label style="cursor:pointer; background:var(--tile); padding:9px 14px; border-radius:8px; border:1px solid #475569; font-weight:600; font-size:0.9rem;">
+          Upload .json
+          <input type="file" accept=".json" style="display:none;" onchange="uploadJSON(event)" />
+        </label>
       </div>
-      <div id="editor-msg" style="margin-top:10px; color:#4ade80;"></div>
+      <div class="toolbar" style="justify-content:space-between;">
+        <div class="row-flex" style="margin:0; flex:1;">
+          <span style="color:var(--muted); font-size:0.9rem;">Load Episode File:</span>
+          <input type="text" id="ep-file-input" value="questions.json" style="max-width:220px;" />
+          <button class="small" onclick="loadEpisodeFile()">Load</button>
+        </div>
+        <span style="color:var(--muted); font-size:0.85rem;">Tip: upload extra files like <code>ep2.json</code> to GitHub and load them here.</span>
+      </div>
+      <div id="editor-msg" class="msg" style="color:var(--ok);"></div>
+
+      <!-- Raw JSON Drawer -->
+      <div id="raw-json-box" style="display:none; margin-top:12px;">
+        <textarea id="json-editor"></textarea>
+        <div style="margin-top:8px;">
+          <button onclick="applyRawJSON()">Apply Raw JSON</button>
+        </div>
+      </div>
+
+      <!-- Form Creator -->
+      <div id="form-creator">
+        <div class="form-card" style="margin-top:14px;">
+          <label style="color:var(--muted); font-size:0.85rem;">Episode Title</label>
+          <input type="text" id="form-title" placeholder="Episode 1" style="margin-top:4px;" />
+        </div>
+
+        <div class="section-head">
+          <h3 style="margin:0; color:var(--accent);">Round 1: Connections</h3>
+          <button class="small" onclick="addR1()">+ Add Question</button>
+        </div>
+        <div id="form-r1"></div>
+
+        <div class="section-head">
+          <h3 style="margin:0; color:var(--accent);">Round 2: Sequences</h3>
+          <button class="small" onclick="addR2()">+ Add Question</button>
+        </div>
+        <div id="form-r2"></div>
+
+        <div class="section-head">
+          <h3 style="margin:0; color:var(--accent);">Round 3: Connecting Walls</h3>
+          <button class="small" onclick="addWall()">+ Add Wall</button>
+        </div>
+        <div id="form-r3"></div>
+
+        <div class="section-head">
+          <h3 style="margin:0; color:var(--accent);">Round 4: Missing Vowels</h3>
+          <button class="small" onclick="addR4Category()">+ Add Category</button>
+        </div>
+        <div id="form-r4"></div>
+      </div>
     </div>
   </div>
 
   <script>
     let data = null;
+    let currentWallIndex = 0;
     let wallTiles = [];
     let selectedIndices = [];
     let solvedGroups = [];
@@ -261,9 +414,8 @@
     let timerSeconds = 150;
     let timerInterval = null;
     let audioCtx = null;
-
-    const pointScale = [5, 5, 3, 2, 1]; // index = number of revealed clues
-
+    const scores = { a: 0, b: 0 };
+    const pointScale = [5, 5, 3, 2, 1];
     const roundTimers = {
       r1: { seconds: 40, interval: null },
       r2: { seconds: 40, interval: null },
@@ -287,20 +439,38 @@
             { category: "Group C Title", items: ["C1", "C2", "C3", "C4"] },
             { category: "Group D Title", items: ["D1", "D2", "D3", "D4"] }
           ]
+        },
+        {
+          name: "Wall 2 (Water)",
+          groups: [
+            { category: "Group E Title", items: ["E1", "E2", "E3", "E4"] },
+            { category: "Group F Title", items: ["F1", "F2", "F3", "F4"] },
+            { category: "Group G Title", items: ["G1", "G2", "G3", "G4"] },
+            { category: "Group H Title", items: ["H1", "H2", "H3", "H4"] }
+          ]
         }
       ],
       round4_missing_vowels: [
         {
           category: "Category Name",
-          clues: [{ prompt: "TH QSTN WTH NO VWLS", answer: "The question with no vowels" }]
+          clues: [{ prompt: "TH QSTN WTH NV WLS", answer: "The question with no vowels" }]
         }
       ]
     };
 
+    function addScore(team, delta) {
+      scores[team] = Math.max(0, scores[team] + delta);
+      document.getElementById(`score-${team}`).textContent = scores[team];
+    }
+
+    function unlockAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
     function playBeep() {
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        unlockAudio();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sine';
@@ -314,11 +484,6 @@
       } catch (e) {}
     }
 
-    function unlockAudio() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-    }
-
     function showTab(id, btn) {
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
@@ -326,24 +491,62 @@
       if (btn) btn.classList.add('active');
     }
 
-    async function loadQuestions() {
-      try {
-        const res = await fetch('./questions.json');
-        if (!res.ok) throw new Error('Not found');
-        data = await res.json();
-      } catch (e) {
-        data = fallbackData;
+    function stripVowels(text) {
+      const letters = (text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/[AEIOU]/g, '');
+      if (!letters) return '';
+      let out = '';
+      let i = 0;
+      while (i < letters.length) {
+        const chunk = Math.min(letters.length - i, Math.floor(Math.random() * 3) + 2);
+        out += letters.slice(i, i + chunk) + ' ';
+        i += chunk;
       }
+      return out.trim();
+    }
+
+    async function loadInitialData() {
+      // 1. Check URL hash for shared game
+      if (location.hash.startsWith('#game=')) {
+        try {
+          const encoded = decodeURIComponent(location.hash.slice(6));
+          data = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+          renderAll();
+          setMsg('Loaded shared game from link!');
+          return;
+        } catch (e) {}
+      }
+      // 2. Otherwise fetch questions.json
+      await fetchEpisode('questions.json');
+    }
+
+    async function fetchEpisode(filename) {
+      try {
+        const res = await fetch(`./${filename}?t=${Date.now()}`);
+        if (!res.ok) throw new Error('File not found');
+        data = await res.json();
+        setMsg(`Loaded ${filename}`);
+      } catch (e) {
+        data = JSON.parse(JSON.stringify(fallbackData));
+        setMsg(`Could not load ${filename}; showing sample episode.`, true);
+      }
+      currentWallIndex = 0;
       renderAll();
     }
 
+    function loadEpisodeFile() {
+      const fname = document.getElementById('ep-file-input').value.trim() || 'questions.json';
+      fetchEpisode(fname);
+    }
+
     function renderAll() {
-      document.getElementById('episode-title').textContent = data.title || "Custom Episode";
+      document.getElementById('episode-title').textContent = data.title || 'Custom Episode';
       document.getElementById('json-editor').value = JSON.stringify(data, null, 2);
       renderClueRound('r1-container', data.round1_connections || [], false);
       renderClueRound('r2-container', data.round2_sequences || [], true);
+      renderWallSwitcher();
       initWall();
       renderMissingVowels();
+      renderForm();
     }
 
     function renderClueRound(containerId, items, isSequence) {
@@ -352,22 +555,19 @@
       items.forEach((item, idx) => {
         const wrap = document.createElement('div');
         wrap.style.marginBottom = '24px';
-
         const header = document.createElement('div');
         header.className = 'q-header';
-        const title = document.createElement('strong');
-        title.textContent = `Question ${idx + 1}`;
+        header.innerHTML = `<strong>Question ${idx + 1}</strong>`;
         const badge = document.createElement('span');
         badge.className = 'points-badge';
         badge.textContent = '5 pts';
-        header.appendChild(title);
         header.appendChild(badge);
 
         const row = document.createElement('div');
         row.className = 'clue-row';
         let revealedCount = 0;
 
-        item.clues.forEach((clue, cIdx) => {
+        (item.clues || []).forEach((clue, cIdx) => {
           const box = document.createElement('div');
           box.className = 'clue-box hidden';
           box.textContent = `Click to reveal Clue ${cIdx + 1}`;
@@ -383,7 +583,7 @@
           row.appendChild(box);
         });
 
-        if (isSequence && item.clues.length === 3) {
+        if (isSequence && (item.clues || []).length === 3) {
           const qBox = document.createElement('div');
           qBox.className = 'clue-box';
           qBox.style.fontSize = '2rem';
@@ -395,7 +595,7 @@
         ansBtn.textContent = 'Show Answer';
         const ansBox = document.createElement('div');
         ansBox.className = 'answer-box';
-        ansBox.textContent = item.answer;
+        ansBox.textContent = item.answer || '';
         ansBtn.onclick = () => {
           ansBox.style.display = ansBox.style.display === 'block' ? 'none' : 'block';
         };
@@ -411,9 +611,7 @@
     function updateRoundTimerDisplay(key) {
       const el = document.getElementById(`t-${key}`);
       const s = roundTimers[key].seconds;
-      const m = Math.floor(s / 60);
-      const rem = String(s % 60).padStart(2, '0');
-      el.textContent = `${m}:${rem}`;
+      el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
       el.classList.toggle('low', s <= 10);
     }
 
@@ -445,9 +643,35 @@
       updateRoundTimerDisplay(key);
     }
 
+    function renderWallSwitcher() {
+      const bar = document.getElementById('wall-switcher');
+      bar.innerHTML = '';
+      const walls = data.round3_walls || [];
+      if (walls.length <= 1) {
+        bar.style.display = 'none';
+        return;
+      }
+      bar.style.display = 'flex';
+      walls.forEach((w, idx) => {
+        const b = document.createElement('button');
+        b.textContent = w.name || `Wall ${idx + 1}`;
+        b.className = idx === currentWallIndex ? 'active small' : 'small';
+        b.onclick = () => {
+          currentWallIndex = idx;
+          renderWallSwitcher();
+          initWall();
+        };
+        bar.appendChild(b);
+      });
+    }
+
+    function getActiveWall() {
+      const walls = data.round3_walls || [];
+      return walls[currentWallIndex] || walls[0] || fallbackData.round3_walls[0];
+    }
+
     function initWall() {
-      clearInterval(timerInterval);
-      timerInterval = null;
+      pauseWallTimer();
       timerSeconds = 150;
       lives = 3;
       solvedGroups = [];
@@ -456,11 +680,11 @@
       document.getElementById('wall-lives').textContent = '∞';
       document.getElementById('wall-message').textContent = '';
 
-      const wall = (data.round3_walls && data.round3_walls[0]) || fallbackData.round3_walls[0];
+      const wall = getActiveWall();
       document.getElementById('wall-name').textContent = wall.name || 'Connecting Wall';
       wallTiles = [];
       wall.groups.forEach((g, gIdx) => {
-        g.items.forEach(text => {
+        (g.items || []).forEach(text => {
           wallTiles.push({ text, group: gIdx, category: g.category, solved: false });
         });
       });
@@ -489,7 +713,7 @@
 
       const list = document.getElementById('wall-solved');
       list.innerHTML = '';
-      const wall = (data.round3_walls && data.round3_walls[0]) || fallbackData.round3_walls[0];
+      const wall = getActiveWall();
       solvedGroups.forEach((gIdx, order) => {
         const div = document.createElement('div');
         div.className = 'solved-item';
@@ -506,11 +730,8 @@
       } else {
         selectedIndices.push(idx);
       }
-      if (selectedIndices.length === 4) {
-        checkGroup();
-      } else {
-        renderWall();
-      }
+      if (selectedIndices.length === 4) checkGroup();
+      else renderWall();
     }
 
     function checkGroup() {
@@ -529,9 +750,7 @@
           return 0;
         });
         msg.textContent = 'Correct group!';
-        if (solvedGroups.length === 2) {
-          document.getElementById('wall-lives').textContent = lives;
-        }
+        if (solvedGroups.length === 2) document.getElementById('wall-lives').textContent = lives;
         if (solvedGroups.length === 3) {
           const remainingGroup = [0, 1, 2, 3].find(g => !solvedGroups.includes(g));
           solvedGroups.push(remainingGroup);
@@ -575,10 +794,8 @@
     }
 
     function updateTimerDisplay() {
-      const m = Math.floor(timerSeconds / 60);
-      const s = String(timerSeconds % 60).padStart(2, '0');
       const el = document.getElementById('wall-timer');
-      el.textContent = `${m}:${s}`;
+      el.textContent = `${Math.floor(timerSeconds / 60)}:${String(timerSeconds % 60).padStart(2, '0')}`;
       el.classList.toggle('low', timerSeconds <= 10);
     }
 
@@ -599,7 +816,7 @@
         const block = document.createElement('div');
         block.style.marginBottom = '20px';
         block.innerHTML = `<h3 style="color:var(--accent); margin-bottom:8px;">${cat.category}</h3>`;
-        cat.clues.forEach(c => {
+        (cat.clues || []).forEach(c => {
           const row = document.createElement('div');
           row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:12px; border-radius:8px; margin-bottom:8px; gap:10px; flex-wrap:wrap;';
           const text = document.createElement('span');
@@ -619,28 +836,213 @@
       });
     }
 
-    function applyEditorJSON() {
-      const msg = document.getElementById('editor-msg');
+    /* ---------- Form Creator ---------- */
+    function renderForm() {
+      document.getElementById('form-title').value = data.title || '';
+
+      // R1
+      const f1 = document.getElementById('form-r1');
+      f1.innerHTML = '';
+      (data.round1_connections || []).forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'form-card';
+        card.innerHTML = `
+          <div class="q-header" style="margin-bottom:6px;">
+            <strong>Q${idx + 1}</strong>
+            <button class="small danger" onclick="data.round1_connections.splice(${idx},1); renderForm();">Remove</button>
+          </div>
+          <div class="grid-4">
+            ${[0,1,2,3].map(i => `<input type="text" placeholder="Clue ${i+1}" value="${escAttr(q.clues[i]||'')}" oninput="data.round1_connections[${idx}].clues[${i}]=this.value">`).join('')}
+          </div>
+          <input type="text" placeholder="Connection / Answer" value="${escAttr(q.answer||'')}" oninput="data.round1_connections[${idx}].answer=this.value">
+        `;
+        f1.appendChild(card);
+      });
+
+      // R2
+      const f2 = document.getElementById('form-r2');
+      f2.innerHTML = '';
+      (data.round2_sequences || []).forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'form-card';
+        card.innerHTML = `
+          <div class="q-header" style="margin-bottom:6px;">
+            <strong>Q${idx + 1}</strong>
+            <button class="small danger" onclick="data.round2_sequences.splice(${idx},1); renderForm();">Remove</button>
+          </div>
+          <div class="grid-3">
+            ${[0,1,2].map(i => `<input type="text" placeholder="Clue ${i+1}" value="${escAttr(q.clues[i]||'')}" oninput="data.round2_sequences[${idx}].clues[${i}]=this.value">`).join('')}
+          </div>
+          <input type="text" placeholder="4th in sequence & explanation" value="${escAttr(q.answer||'')}" oninput="data.round2_sequences[${idx}].answer=this.value">
+        `;
+        f2.appendChild(card);
+      });
+
+      // R3
+      const f3 = document.getElementById('form-r3');
+      f3.innerHTML = '';
+      (data.round3_walls || []).forEach((w, wIdx) => {
+        const card = document.createElement('div');
+        card.className = 'form-card';
+        let groupsHTML = '';
+        (w.groups || []).forEach((g, gIdx) => {
+          groupsHTML += `
+            <div style="margin-top:8px; padding-top:8px; border-top:1px solid #334155;">
+              <input type="text" placeholder="Group ${gIdx+1} Category" value="${escAttr(g.category||'')}" oninput="data.round3_walls[${wIdx}].groups[${gIdx}].category=this.value" style="margin-bottom:6px;">
+              <div class="grid-4">
+                ${[0,1,2,3].map(i => `<input type="text" placeholder="Item ${i+1}" value="${escAttr(g.items[i]||'')}" oninput="data.round3_walls[${wIdx}].groups[${gIdx}].items[${i}]=this.value">`).join('')}
+              </div>
+            </div>
+          `;
+        });
+        card.innerHTML = `
+          <div class="row-flex">
+            <input type="text" placeholder="Wall Name" value="${escAttr(w.name||'')}" oninput="data.round3_walls[${wIdx}].name=this.value">
+            <button class="small danger" onclick="data.round3_walls.splice(${wIdx},1); renderForm();">Remove Wall</button>
+          </div>
+          ${groupsHTML}
+        `;
+        f3.appendChild(card);
+      });
+
+      // R4
+      const f4 = document.getElementById('form-r4');
+      f4.innerHTML = '';
+      (data.round4_missing_vowels || []).forEach((cat, cIdx) => {
+        const card = document.createElement('div');
+        card.className = 'form-card';
+        let cluesHTML = '';
+        (cat.clues || []).forEach((cl, clIdx) => {
+          cluesHTML += `
+            <div class="row-flex">
+              <input type="text" placeholder="Full Answer" value="${escAttr(cl.answer||'')}" oninput="data.round4_missing_vowels[${cIdx}].clues[${clIdx}].answer=this.value">
+              <input type="text" id="mv-p-${cIdx}-${clIdx}" placeholder="Missing Vowels Prompt" value="${escAttr(cl.prompt||'')}" oninput="data.round4_missing_vowels[${cIdx}].clues[${clIdx}].prompt=this.value">
+              <button class="small" onclick="autoStrip(${cIdx}, ${clIdx})">Strip Vowels</button>
+              <button class="small danger" onclick="data.round4_missing_vowels[${cIdx}].clues.splice(${clIdx},1); renderForm();">×</button>
+            </div>
+          `;
+        });
+        card.innerHTML = `
+          <div class="row-flex">
+            <input type="text" placeholder="Category Title" value="${escAttr(cat.category||'')}" oninput="data.round4_missing_vowels[${cIdx}].category=this.value">
+            <button class="small" onclick="data.round4_missing_vowels[${cIdx}].clues.push({prompt:'',answer:''}); renderForm();">+ Clue</button>
+            <button class="small danger" onclick="data.round4_missing_vowels.splice(${cIdx},1); renderForm();">Remove Category</button>
+          </div>
+          ${cluesHTML}
+        `;
+        f4.appendChild(card);
+      });
+    }
+
+    function escAttr(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    }
+
+    function autoStrip(cIdx, clIdx) {
+      const ans = data.round4_missing_vowels[cIdx].clues[clIdx].answer || '';
+      const stripped = stripVowels(ans);
+      data.round4_missing_vowels[cIdx].clues[clIdx].prompt = stripped;
+      document.getElementById(`mv-p-${cIdx}-${clIdx}`).value = stripped;
+    }
+
+    function addR1() {
+      if (!data.round1_connections) data.round1_connections = [];
+      data.round1_connections.push({ clues: ['', '', '', ''], answer: '' });
+      renderForm();
+    }
+    function addR2() {
+      if (!data.round2_sequences) data.round2_sequences = [];
+      data.round2_sequences.push({ clues: ['', '', ''], answer: '' });
+      renderForm();
+    }
+    function addWall() {
+      if (!data.round3_walls) data.round3_walls = [];
+      data.round3_walls.push({
+        name: `Wall ${data.round3_walls.length + 1}`,
+        groups: [0,1,2,3].map(() => ({ category: '', items: ['', '', '', ''] }))
+      });
+      renderForm();
+    }
+    function addR4Category() {
+      if (!data.round4_missing_vowels) data.round4_missing_vowels = [];
+      data.round4_missing_vowels.push({ category: '', clues: [{ prompt: '', answer: '' }] });
+      renderForm();
+    }
+
+    function applyFormToGame() {
+      data.title = document.getElementById('form-title').value.trim() || 'Custom Episode';
+      renderAll();
+      setMsg('Changes applied to all rounds! Ready to play or download.');
+    }
+
+    function toggleRawJSON() {
+      const box = document.getElementById('raw-json-box');
+      const btn = document.getElementById('toggle-raw-btn');
+      const showing = box.style.display === 'block';
+      box.style.display = showing ? 'none' : 'block';
+      btn.textContent = showing ? 'Show Raw JSON' : 'Hide Raw JSON';
+      if (!showing) document.getElementById('json-editor').value = JSON.stringify(data, null, 2);
+    }
+
+    function applyRawJSON() {
       try {
         data = JSON.parse(document.getElementById('json-editor').value);
+        currentWallIndex = 0;
         renderAll();
-        msg.style.color = '#4ade80';
-        msg.textContent = 'JSON applied! Check the round tabs to play your updated questions.';
+        setMsg('Raw JSON applied!');
       } catch (e) {
-        msg.style.color = '#f87171';
-        msg.textContent = 'Invalid JSON: ' + e.message;
+        setMsg('Invalid JSON: ' + e.message, true);
       }
     }
 
     function downloadJSON() {
-      const blob = new Blob([document.getElementById('json-editor').value], { type: 'application/json' });
+      data.title = document.getElementById('form-title').value.trim() || data.title;
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'questions.json';
       a.click();
     }
 
-    loadQuestions();
+    function uploadJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          data = JSON.parse(reader.result);
+          currentWallIndex = 0;
+          renderAll();
+          setMsg(`Uploaded ${file.name}!`);
+        } catch (err) {
+          setMsg('Invalid JSON file: ' + err.message, true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function copyShareLink() {
+      try {
+        data.title = document.getElementById('form-title').value.trim() || data.title;
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+        const url = `${location.origin}${location.pathname}#game=${encodeURIComponent(encoded)}`;
+        navigator.clipboard.writeText(url).then(() => {
+          setMsg('Share link copied to clipboard!');
+        }).catch(() => {
+          prompt('Copy this share link:', url);
+        });
+      } catch (e) {
+        setMsg('Could not create share link.', true);
+      }
+    }
+
+    function setMsg(text, isError = false) {
+      const el = document.getElementById('editor-msg');
+      el.style.color = isError ? '#f87171' : '#4ade80';
+      el.textContent = text;
+    }
+
+    loadInitialData();
   </script>
 </body>
 </html>
