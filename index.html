@@ -56,11 +56,45 @@
       border: 1px solid #334155;
     }
     .panel.active { display: block; }
+    .round-timer-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #0f172a;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      border: 1px solid #334155;
+    }
+    .timer-display {
+      font-family: ui-monospace, monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 58px;
+    }
+    .timer-display.low { color: #f87171; }
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .points-badge {
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
     .clue-row {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 10px;
-      margin: 16px 0;
+      margin: 12px 0;
     }
     .clue-box {
       background: var(--tile);
@@ -151,12 +185,26 @@
     <!-- Round 1 -->
     <div id="r1" class="panel active">
       <h2 style="margin-top:0;">Round 1: Connections</h2>
+      <div class="round-timer-bar">
+        <span>Timer:</span>
+        <span class="timer-display" id="t-r1">0:40</span>
+        <button onclick="startRoundTimer('r1', 40)">Start</button>
+        <button onclick="pauseRoundTimer('r1')">Pause</button>
+        <button onclick="resetRoundTimer('r1', 40)">Reset</button>
+      </div>
       <div id="r1-container"></div>
     </div>
 
     <!-- Round 2 -->
     <div id="r2" class="panel">
       <h2 style="margin-top:0;">Round 2: Sequences</h2>
+      <div class="round-timer-bar">
+        <span>Timer:</span>
+        <span class="timer-display" id="t-r2">0:40</span>
+        <button onclick="startRoundTimer('r2', 40)">Start</button>
+        <button onclick="pauseRoundTimer('r2')">Pause</button>
+        <button onclick="resetRoundTimer('r2', 40)">Reset</button>
+      </div>
       <div id="r2-container"></div>
     </div>
 
@@ -164,13 +212,14 @@
     <div id="r3" class="panel">
       <div class="status-bar">
         <strong id="wall-name" style="color:var(--text);">Connecting Wall</strong>
-        <span>Time: <strong id="wall-timer">2:30</strong></span>
+        <span>Time: <strong id="wall-timer" class="timer-display" style="font-size:1.1rem;">2:30</strong></span>
         <span>Lives (last 2 groups): <strong id="wall-lives">∞</strong></span>
       </div>
       <div id="wall-message" style="min-height:22px; color:#facc15; margin-bottom:8px;"></div>
       <div id="wall-grid" class="wall-grid"></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button onclick="startWallTimer()">Start Timer</button>
+        <button onclick="pauseWallTimer()">Pause</button>
         <button onclick="resolveWall()">Resolve Wall</button>
         <button onclick="initWall()">Shuffle / Reset</button>
       </div>
@@ -180,6 +229,13 @@
     <!-- Round 4 -->
     <div id="r4" class="panel">
       <h2 style="margin-top:0;">Round 4: Missing Vowels</h2>
+      <div class="round-timer-bar">
+        <span>Timer:</span>
+        <span class="timer-display" id="t-r4">1:30</span>
+        <button onclick="startRoundTimer('r4', 90)">Start</button>
+        <button onclick="pauseRoundTimer('r4')">Pause</button>
+        <button onclick="resetRoundTimer('r4', 90)">Reset</button>
+      </div>
       <div id="r4-container"></div>
     </div>
 
@@ -204,6 +260,15 @@
     let lives = 3;
     let timerSeconds = 150;
     let timerInterval = null;
+    let audioCtx = null;
+
+    const pointScale = [5, 5, 3, 2, 1]; // index = number of revealed clues
+
+    const roundTimers = {
+      r1: { seconds: 40, interval: null },
+      r2: { seconds: 40, interval: null },
+      r4: { seconds: 90, interval: null }
+    };
 
     const fallbackData = {
       title: "Sample Episode 1",
@@ -231,6 +296,28 @@
         }
       ]
     };
+
+    function playBeep() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.6);
+      } catch (e) {}
+    }
+
+    function unlockAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
 
     function showTab(id, btn) {
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -265,16 +352,33 @@
       items.forEach((item, idx) => {
         const wrap = document.createElement('div');
         wrap.style.marginBottom = '24px';
+
+        const header = document.createElement('div');
+        header.className = 'q-header';
+        const title = document.createElement('strong');
+        title.textContent = `Question ${idx + 1}`;
+        const badge = document.createElement('span');
+        badge.className = 'points-badge';
+        badge.textContent = '5 pts';
+        header.appendChild(title);
+        header.appendChild(badge);
+
         const row = document.createElement('div');
         row.className = 'clue-row';
+        let revealedCount = 0;
 
         item.clues.forEach((clue, cIdx) => {
           const box = document.createElement('div');
           box.className = 'clue-box hidden';
           box.textContent = `Click to reveal Clue ${cIdx + 1}`;
           box.onclick = () => {
-            box.classList.remove('hidden');
-            box.textContent = clue;
+            if (box.classList.contains('hidden')) {
+              box.classList.remove('hidden');
+              box.textContent = clue;
+              revealedCount++;
+              const pts = pointScale[Math.min(revealedCount, 4)];
+              badge.textContent = `${pts} ${pts === 1 ? 'pt' : 'pts'}`;
+            }
           };
           row.appendChild(box);
         });
@@ -296,12 +400,49 @@
           ansBox.style.display = ansBox.style.display === 'block' ? 'none' : 'block';
         };
 
-        wrap.innerHTML = `<strong>Question ${idx + 1}</strong>`;
+        wrap.appendChild(header);
         wrap.appendChild(row);
         wrap.appendChild(ansBtn);
         wrap.appendChild(ansBox);
         container.appendChild(wrap);
       });
+    }
+
+    function updateRoundTimerDisplay(key) {
+      const el = document.getElementById(`t-${key}`);
+      const s = roundTimers[key].seconds;
+      const m = Math.floor(s / 60);
+      const rem = String(s % 60).padStart(2, '0');
+      el.textContent = `${m}:${rem}`;
+      el.classList.toggle('low', s <= 10);
+    }
+
+    function startRoundTimer(key, defaultSecs) {
+      unlockAudio();
+      const t = roundTimers[key];
+      if (t.interval) return;
+      if (t.seconds <= 0) t.seconds = defaultSecs;
+      updateRoundTimerDisplay(key);
+      t.interval = setInterval(() => {
+        t.seconds--;
+        updateRoundTimerDisplay(key);
+        if (t.seconds <= 0) {
+          clearInterval(t.interval);
+          t.interval = null;
+          playBeep();
+        }
+      }, 1000);
+    }
+
+    function pauseRoundTimer(key) {
+      clearInterval(roundTimers[key].interval);
+      roundTimers[key].interval = null;
+    }
+
+    function resetRoundTimer(key, defaultSecs) {
+      pauseRoundTimer(key);
+      roundTimers[key].seconds = defaultSecs;
+      updateRoundTimerDisplay(key);
     }
 
     function initWall() {
@@ -323,7 +464,6 @@
           wallTiles.push({ text, group: gIdx, category: g.category, solved: false });
         });
       });
-      // Shuffle unsolved tiles
       for (let i = wallTiles.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [wallTiles[i], wallTiles[j]] = [wallTiles[j], wallTiles[i]];
@@ -382,7 +522,6 @@
       if (isMatch) {
         solvedGroups.push(firstGroup);
         picked.forEach(t => (t.solved = true));
-        // Move solved tiles to the top
         wallTiles.sort((a, b) => {
           if (a.solved && !b.solved) return -1;
           if (!a.solved && b.solved) return 1;
@@ -397,7 +536,7 @@
           const remainingGroup = [0, 1, 2, 3].find(g => !solvedGroups.includes(g));
           solvedGroups.push(remainingGroup);
           wallTiles.forEach(t => (t.solved = true));
-          clearInterval(timerInterval);
+          pauseWallTimer();
           msg.textContent = 'Wall solved!';
         }
       } else {
@@ -407,7 +546,8 @@
           document.getElementById('wall-lives').textContent = lives;
           if (lives <= 0) {
             msg.textContent = 'Out of lives! Click Resolve Wall to see the groups.';
-            clearInterval(timerInterval);
+            pauseWallTimer();
+            playBeep();
           }
         }
       }
@@ -416,25 +556,34 @@
     }
 
     function startWallTimer() {
+      unlockAudio();
       if (timerInterval) return;
       timerInterval = setInterval(() => {
         timerSeconds--;
         updateTimerDisplay();
         if (timerSeconds <= 0) {
-          clearInterval(timerInterval);
+          pauseWallTimer();
+          playBeep();
           document.getElementById('wall-message').textContent = "Time's up!";
         }
       }, 1000);
     }
 
+    function pauseWallTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
     function updateTimerDisplay() {
       const m = Math.floor(timerSeconds / 60);
       const s = String(timerSeconds % 60).padStart(2, '0');
-      document.getElementById('wall-timer').textContent = `${m}:${s}`;
+      const el = document.getElementById('wall-timer');
+      el.textContent = `${m}:${s}`;
+      el.classList.toggle('low', timerSeconds <= 10);
     }
 
     function resolveWall() {
-      clearInterval(timerInterval);
+      pauseWallTimer();
       for (let g = 0; g < 4; g++) {
         if (!solvedGroups.includes(g)) solvedGroups.push(g);
       }
