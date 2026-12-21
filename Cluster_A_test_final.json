@@ -1,0 +1,279 @@
+{
+  "title": "Sample Episode 1",
+  "round1_connections": [
+    {
+      "clues": [
+        "Protein",
+        "Caffeine",
+        "Seize",
+        "Weird"
+      ],
+      "answer": "Words that refuse to follow 'i before e'"
+    },
+    {
+      "clues": [
+        "You Belong with Me",
+        "I Knew You Were Trouble",
+        "You Need to Calm Down",
+        "Karma"
+      ],
+      "answer": "Swift seconds"
+    },
+    {
+      "clues": [
+        "Great",
+        "Gay",
+        "Beauty",
+        "Hotel New"
+      ],
+      "answer": "Worlds"
+    },
+    {
+      "clues": [
+        "Curie (1903 and 1935)",
+        "Thomson (1906 and 1937)",
+        "Bohr (1922 and 1975)",
+        "Siegbahn (1924 and 1981)"
+      ],
+      "answer": "Parent-child Nobel prize winners"
+    },
+    {
+      "clues": [
+        "Big Bang",
+        "Impressionism",
+        "Obamacare",
+        "Little Red Dot"
+      ],
+      "answer": "Adopted insults"
+    },
+    {
+      "clues": [
+        "Parliament",
+        "Exaltation",
+        "Pandemonium",
+        "Murder"
+      ],
+      "answer": "Collective nouns for birds"
+    }
+  ],
+  "round2_sequences": [
+    {
+      "clues": [
+        "KL (Tan)",
+        "JS (Tan)",
+        "CB (Tan)"
+      ],
+      "answer": "KY (Tan); 2011 presidential election"
+    },
+    {
+      "clues": [
+        "Most (e.g. Singapore)",
+        "42 (e.g. Switzerland)",
+        "2 (e.g. Liechtenstein)"
+      ],
+      "answer": "0 (no example); landlocked countries"
+    },
+    {
+      "clues": [
+        "Fermi",
+        "Chandra",
+        "Hubble"
+      ],
+      "answer": "JWST; telescopes with increasing wavelength"
+    },
+    {
+      "clues": [
+        "Ring",
+        "Locket",
+        "Cup"
+      ],
+      "answer": "Diadem; Horcruxes in the order they were destroyed"
+    },
+    {
+      "clues": [
+        "Sun",
+        "Moon",
+        "Beautiful"
+      ],
+      "answer": "E.g. Queue; increasing number of consecutive vowels"
+    },
+    {
+      "clues": [
+        "ATEEZ",
+        "The Beatles",
+        "Daft Punk"
+      ],
+      "answer": "E.g. Adele; Music powers of 2"
+    }
+  ],
+  "round3_walls": [
+    {
+      "name": "Wall 1 (Lion)",
+      "groups": [
+        {
+          "category": "Contain body parts",
+          "items": [
+            "Expelliarmus",
+            "Allegro",
+            "Chandelier",
+            "Diagnose"
+          ]
+        },
+        {
+          "category": "Musical tempo markings",
+          "items": [
+            "Adagio",
+            "Andante",
+            "Presto",
+            "Vivace"
+          ]
+        },
+        {
+          "category": "2026 Zendaya films",
+          "items": [
+            "Drama",
+            "Odyssey",
+            "Day",
+            "Dune"
+          ]
+        },
+        {
+          "category": "Harry Potter spells",
+          "items": [
+            "Lumos",
+            "Accio",
+            "Alohomora",
+            "Diffindo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wall 2 (Water)",
+      "groups": [
+        {
+          "category": "Contain parts of a bird",
+          "items": [
+            "Wingardium Leviosa",
+            "Hotspur",
+            "Catacomb",
+            "Retail"
+          ]
+        },
+        {
+          "category": "Premier League clubs",
+          "items": [
+            "Albion",
+            "Villa",
+            "Forest",
+            "Palace"
+          ]
+        },
+        {
+          "category": "2026 Anne Hathaway films",
+          "items": [
+            "Mary",
+            "Prada",
+            "Odyssey",
+            "Verity"
+          ]
+        },
+        {
+          "category": "Harry Potter spells",
+          "items": [
+            "Expecto Patronum",
+            "Avada Kedavra",
+            "Finite Incantatem",
+            "Lumos Maxima"
+          ]
+        }
+      ]
+    }
+  ],
+  "round4_missing_vowels": [
+    {
+      "category": "MOE buzzwords",
+      "clues": [
+        {
+          "prompt": "FLL SBJ CT BSD BNDN G",
+          "answer": "Full Subject Based Banding"
+        },
+        {
+          "prompt": "DRC TSC HLDM SS N",
+          "answer": "Direct School Admission"
+        },
+        {
+          "prompt": "PPL DLRN NGP RGR MM",
+          "answer": "Applied Learning Programme"
+        },
+        {
+          "prompt": "CT FFP NT",
+          "answer": "Cut-off Point"
+        }
+      ]
+    },
+    {
+      "category": "Things every student uses",
+      "clues": [
+        {
+          "prompt": "STD NTLR NNG SPC",
+          "answer": "Student Learning Space"
+        },
+        {
+          "prompt": "TNYR SRS",
+          "answer": "Ten Year Series"
+        },
+        {
+          "prompt": "PR SNLL RN NGDV C",
+          "answer": "Personal Learning Device"
+        },
+        {
+          "prompt": "GRN PN",
+          "answer": "Green Pen"
+        }
+      ]
+    },
+    {
+      "category": "Capitals and their countries",
+      "clues": [
+        {
+          "prompt": "KL LMP RMLY S",
+          "answer": "Kuala Lumpur, Malaysia"
+        },
+        {
+          "prompt": "CNBR RS TRL",
+          "answer": "Canberra, Australia"
+        },
+        {
+          "prompt": "TH RN RN",
+          "answer": "Tehran, Iran"
+        },
+        {
+          "prompt": "SN GPR SN GPR",
+          "answer": "Singapore, Singapore"
+        }
+      ]
+    },
+    {
+      "category": "Books with the verb replaced by its opposite",
+      "clues": [
+        {
+          "prompt": "TR VVM CK NGB RD",
+          "answer": "To Revive a Mockingbird"
+        },
+        {
+          "prompt": "STYD WTHT HW ND",
+          "answer": "Stayed with the Wind"
+        },
+        {
+          "prompt": "WKNG BTY",
+          "answer": "Waking Beauty"
+        },
+        {
+          "prompt": "RL SNG FR",
+          "answer": "Releasing Fire"
+        }
+      ]
+    }
+  ]
+}
