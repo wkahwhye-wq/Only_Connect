@@ -93,6 +93,7 @@
       font-weight: 600;
     }
     button:hover { background: var(--tile-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
     button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
     button.danger { background: #7f1d1d; border-color: #991b1b; }
@@ -182,6 +183,17 @@
       cursor: pointer;
       user-select: none;
       border: 2px solid transparent;
+    }
+    .tile.reveal-wall-tile {
+      grid-column: 1 / -1;
+      min-height: 220px;
+      color: var(--muted);
+      font-style: italic;
+      font-size: 1.15rem;
+    }
+    .tile.reveal-wall-tile:hover {
+      background: var(--tile-hover);
+      color: var(--text);
     }
     .tile.selected { border-color: #facc15; background: #1e3a8a; }
     .tile.solved-0 { background: var(--g0); cursor: default; }
@@ -410,6 +422,7 @@
     let wallTiles = [];
     let selectedIndices = [];
     let solvedGroups = [];
+    let wallRevealed = false;
     let lives = 3;
     let timerSeconds = 150;
     let timerInterval = null;
@@ -541,15 +554,15 @@
     function renderAll() {
       document.getElementById('episode-title').textContent = data.title || 'Custom Episode';
       document.getElementById('json-editor').value = JSON.stringify(data, null, 2);
-      renderClueRound('r1-container', data.round1_connections || [], false);
-      renderClueRound('r2-container', data.round2_sequences || [], true);
+      renderClueRound('r1-container', data.round1_connections || [], false, 'r1');
+      renderClueRound('r2-container', data.round2_sequences || [], true, 'r2');
       renderWallSwitcher();
       initWall();
       renderMissingVowels();
       renderForm();
     }
 
-    function renderClueRound(containerId, items, isSequence) {
+    function renderClueRound(containerId, items, isSequence, timerKey) {
       const container = document.getElementById(containerId);
       container.innerHTML = '';
       items.forEach((item, idx) => {
@@ -575,6 +588,9 @@
             if (box.classList.contains('hidden')) {
               box.classList.remove('hidden');
               box.textContent = clue;
+              if (revealedCount === 0 && timerKey) {
+                startRoundTimer(timerKey, 40);
+              }
               revealedCount++;
               const pts = pointScale[Math.min(revealedCount, 4)];
               badge.textContent = `${pts} ${pts === 1 ? 'pt' : 'pts'}`;
@@ -676,6 +692,7 @@
       lives = 3;
       solvedGroups = [];
       selectedIndices = [];
+      wallRevealed = false;
       updateTimerDisplay();
       document.getElementById('wall-lives').textContent = '∞';
       document.getElementById('wall-message').textContent = '';
@@ -698,6 +715,21 @@
     function renderWall() {
       const grid = document.getElementById('wall-grid');
       grid.innerHTML = '';
+
+      if (!wallRevealed) {
+        const revealTile = document.createElement('div');
+        revealTile.className = 'tile reveal-wall-tile';
+        revealTile.textContent = 'Click to reveal Connecting Wall (timer will start)';
+        revealTile.onclick = () => {
+          wallRevealed = true;
+          renderWall();
+          startWallTimer();
+        };
+        grid.appendChild(revealTile);
+        document.getElementById('wall-solved').innerHTML = '';
+        return;
+      }
+
       wallTiles.forEach((t, idx) => {
         const div = document.createElement('div');
         div.className = 'tile';
@@ -800,6 +832,7 @@
     }
 
     function resolveWall() {
+      wallRevealed = true;
       pauseWallTimer();
       for (let g = 0; g < 4; g++) {
         if (!solvedGroups.includes(g)) solvedGroups.push(g);
@@ -816,18 +849,34 @@
         const block = document.createElement('div');
         block.style.marginBottom = '20px';
         block.innerHTML = `<h3 style="color:var(--accent); margin-bottom:8px;">${cat.category}</h3>`;
-        (cat.clues || []).forEach(c => {
+        (cat.clues || []).forEach((c, idx) => {
           const row = document.createElement('div');
           row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:#0f172a; padding:12px; border-radius:8px; margin-bottom:8px; gap:10px; flex-wrap:wrap;';
           const text = document.createElement('span');
-          text.style.fontWeight = '700';
-          text.textContent = c.prompt;
+          text.style.cssText = 'font-weight:700; cursor:pointer; color:var(--muted); font-style:italic; flex:1;';
+          text.textContent = `Click to reveal clue ${idx + 1}`;
           const btn = document.createElement('button');
           btn.textContent = 'Reveal';
+          btn.disabled = true;
+
+          text.onclick = () => {
+            if (btn.disabled) {
+              text.style.color = 'var(--text)';
+              text.style.fontStyle = 'normal';
+              text.style.cursor = 'default';
+              text.textContent = c.prompt;
+              btn.disabled = false;
+              if (!roundTimers.r4.interval && roundTimers.r4.seconds > 0) {
+                startRoundTimer('r4', 90);
+              }
+            }
+          };
+
           btn.onclick = () => {
             text.textContent = `${c.prompt}  →  ${c.answer}`;
             btn.disabled = true;
           };
+
           row.appendChild(text);
           row.appendChild(btn);
           block.appendChild(row);
