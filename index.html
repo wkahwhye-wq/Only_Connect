@@ -119,6 +119,12 @@
       margin-bottom: 16px;
       border: 1px solid #334155;
     }
+    .round-timer-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 50;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
     .timer-display {
       font-family: ui-monospace, monospace;
       font-size: 1.25rem;
@@ -145,17 +151,35 @@
     }
     .clue-box {
       background: var(--tile);
-      min-height: 90px;
+      min-height: 110px;
       border-radius: 8px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 12px;
-      font-size: 1.05rem;
+      padding: 10px;
+      font-size: 1.02rem;
       cursor: pointer;
+      gap: 6px;
+      overflow: hidden;
     }
     .clue-box.hidden { color: var(--muted); font-style: italic; }
+    .clue-box img {
+      max-width: 100%;
+      max-height: 140px;
+      border-radius: 6px;
+      object-fit: contain;
+    }
+    .clue-box audio {
+      width: 100%;
+      max-width: 200px;
+      height: 36px;
+    }
+    .clue-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
     .answer-box {
       margin-top: 12px;
       padding: 12px;
@@ -210,7 +234,31 @@
       color: var(--muted);
     }
     .solved-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .solved-item { padding: 10px 12px; border-radius: 6px; font-weight: 500; }
+    .solved-item {
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .solved-item:hover { filter: brightness(1.08); }
+    .wall-award-bar {
+      margin-top: 14px;
+      padding: 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .wall-award-bar button { padding: 6px 10px; font-size: 0.85rem; }
 
     /* Creator Form Styles */
     input[type="text"], textarea, select {
@@ -332,20 +380,37 @@
         <button onclick="startWallTimer()">Start Timer</button>
         <button onclick="pauseWallTimer()">Pause</button>
         <button onclick="resolveWall()">Resolve Wall</button>
+        <button onclick="revealAllConnections()">Reveal All Connections</button>
         <button onclick="initWall()">Shuffle / Reset</button>
       </div>
       <div id="wall-solved" class="solved-list"></div>
+      <div class="wall-award-bar">
+        <span style="color:var(--muted); font-size:0.9rem;">Award Wall Points to:</span>
+        <select id="wall-award-team" style="padding:5px 8px;">
+          <option value="a">Team A</option>
+          <option value="b">Team B</option>
+        </select>
+        <button onclick="awardWallPoints(1)">+1</button>
+        <button onclick="awardWallPoints(2)">+2</button>
+        <button onclick="awardWallPoints(3)">+3</button>
+        <button onclick="awardWallPoints(4)">+4</button>
+        <button onclick="awardWallPoints(5)">+5</button>
+        <button onclick="awardWallPoints(6)">+6</button>
+        <button onclick="awardWallPoints(7)">+7</button>
+        <button onclick="awardWallPoints(8)">+8</button>
+        <button class="primary" onclick="awardWallPoints(10)" title="4 groups + 4 connections + 2 bonus"> +10 (Perfect)</button>
+      </div>
     </div>
 
     <!-- Round 4 -->
     <div id="r4" class="panel">
       <h2 style="margin-top:0;">Round 4: Missing Vowels</h2>
       <div class="round-timer-bar">
-        <span>Timer:</span>
-        <span class="timer-display" id="t-r4">1:30</span>
-        <button onclick="startRoundTimer('r4', 90)">Start</button>
+        <span>Timer (per clue):</span>
+        <span class="timer-display" id="t-r4">0:10</span>
+        <button onclick="startRoundTimer('r4', 10)">Start</button>
         <button onclick="pauseRoundTimer('r4')">Pause</button>
-        <button onclick="resetRoundTimer('r4', 90)">Reset</button>
+        <button onclick="resetRoundTimer('r4', 10)">Reset</button>
       </div>
       <div id="r4-container"></div>
     </div>
@@ -370,7 +435,7 @@
           <input type="text" id="ep-file-input" value="questions.json" style="max-width:220px;" />
           <button class="small" onclick="loadEpisodeFile()">Load</button>
         </div>
-        <span style="color:var(--muted); font-size:0.85rem;">Tip: upload extra files like <code>ep2.json</code> to GitHub and load them here.</span>
+        <span style="color:var(--muted); font-size:0.85rem;">Tip: put images/mp3s in a <code>media/</code> folder on GitHub and reference <code>media/file.mp3</code>.</span>
       </div>
       <div id="editor-msg" class="msg" style="color:var(--ok);"></div>
 
@@ -422,26 +487,28 @@
     let wallTiles = [];
     let selectedIndices = [];
     let solvedGroups = [];
+    let revealedConnections = {};
     let wallRevealed = false;
     let lives = 3;
     let timerSeconds = 150;
     let timerInterval = null;
     let audioCtx = null;
+    let activeAudioEl = null;
     const scores = { a: 0, b: 0 };
     const pointScale = [5, 5, 3, 2, 1];
     const roundTimers = {
       r1: { seconds: 40, interval: null },
       r2: { seconds: 40, interval: null },
-      r4: { seconds: 90, interval: null }
+      r4: { seconds: 10, interval: null }
     };
 
     const fallbackData = {
       title: "Sample Episode 1",
       round1_connections: [
-        { clues: ["Clue 1", "Clue 2", "Clue 3", "Clue 4"], answer: "What connects them" }
+        { type: "text", clues: ["Clue 1", "Clue 2", "Clue 3", "Clue 4"], answer: "What connects them" }
       ],
       round2_sequences: [
-        { clues: ["1st in sequence", "2nd in sequence", "3rd in sequence"], answer: "4th in sequence (explanation)" }
+        { type: "text", clues: ["1st in sequence", "2nd in sequence", "3rd in sequence"], answer: "4th in sequence (explanation)" }
       ],
       round3_walls: [
         {
@@ -476,6 +543,22 @@
       document.getElementById(`score-${team}`).textContent = scores[team];
     }
 
+    function awardWallPoints(pts) {
+      const team = document.getElementById('wall-award-team').value;
+      addScore(team, pts);
+      document.getElementById('wall-message').textContent = `Awarded +${pts} to Team ${team.toUpperCase()}.`;
+    }
+
+    function stopActiveAudio() {
+      if (activeAudioEl) {
+        try {
+          activeAudioEl.pause();
+          activeAudioEl.currentTime = 0;
+        } catch (e) {}
+        activeAudioEl = null;
+      }
+    }
+
     function unlockAudio() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -498,6 +581,7 @@
     }
 
     function showTab(id, btn) {
+      stopActiveAudio();
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
       document.getElementById(id).classList.add('active');
@@ -518,7 +602,6 @@
     }
 
     async function loadInitialData() {
-      // 1. Check URL hash for shared game
       if (location.hash.startsWith('#game=')) {
         try {
           const encoded = decodeURIComponent(location.hash.slice(6));
@@ -528,7 +611,6 @@
           return;
         } catch (e) {}
       }
-      // 2. Otherwise fetch questions.json
       await fetchEpisode('questions.json');
     }
 
@@ -566,11 +648,12 @@
       const container = document.getElementById(containerId);
       container.innerHTML = '';
       items.forEach((item, idx) => {
+        const qType = item.type || 'text';
         const wrap = document.createElement('div');
         wrap.style.marginBottom = '24px';
         const header = document.createElement('div');
         header.className = 'q-header';
-        header.innerHTML = `<strong>Question ${idx + 1}</strong>`;
+        header.innerHTML = `<strong>Question ${idx + 1}${qType !== 'text' ? ` (${qType.toUpperCase()})` : ''}</strong>`;
         const badge = document.createElement('span');
         badge.className = 'points-badge';
         badge.textContent = '5 pts';
@@ -587,7 +670,32 @@
           box.onclick = () => {
             if (box.classList.contains('hidden')) {
               box.classList.remove('hidden');
-              box.textContent = clue;
+              box.innerHTML = '';
+              stopActiveAudio();
+
+              if (qType === 'image' && clue) {
+                const img = document.createElement('img');
+                img.src = clue;
+                img.alt = `Clue ${cIdx + 1}`;
+                box.appendChild(img);
+              } else if (qType === 'audio' && clue) {
+                const audio = document.createElement('audio');
+                audio.src = clue;
+                audio.controls = true;
+                audio.loop = true;
+                audio.autoplay = true;
+                audio.onclick = (ev) => ev.stopPropagation();
+                box.appendChild(audio);
+                const cap = document.createElement('div');
+                cap.className = 'clue-caption';
+                cap.textContent = `Clue ${cIdx + 1} (looping)`;
+                box.appendChild(cap);
+                activeAudioEl = audio;
+                audio.play().catch(() => {});
+              } else {
+                box.textContent = clue;
+              }
+
               if (revealedCount === 0 && timerKey) {
                 startRoundTimer(timerKey, 40);
               }
@@ -613,6 +721,7 @@
         ansBox.className = 'answer-box';
         ansBox.textContent = item.answer || '';
         ansBtn.onclick = () => {
+          stopActiveAudio();
           ansBox.style.display = ansBox.style.display === 'block' ? 'none' : 'block';
         };
 
@@ -628,7 +737,7 @@
       const el = document.getElementById(`t-${key}`);
       const s = roundTimers[key].seconds;
       el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-      el.classList.toggle('low', s <= 10);
+      el.classList.toggle('low', s <= (key === 'r4' ? 3 : 10));
     }
 
     function startRoundTimer(key, defaultSecs) {
@@ -643,6 +752,7 @@
         if (t.seconds <= 0) {
           clearInterval(t.interval);
           t.interval = null;
+          stopActiveAudio();
           playBeep();
         }
       }, 1000);
@@ -691,6 +801,7 @@
       timerSeconds = 150;
       lives = 3;
       solvedGroups = [];
+      revealedConnections = {};
       selectedIndices = [];
       wallRevealed = false;
       updateTimerDisplay();
@@ -750,9 +861,23 @@
         const div = document.createElement('div');
         div.className = 'solved-item';
         div.style.background = `var(--g${order})`;
-        div.textContent = `${wall.groups[gIdx].category}: ${wall.groups[gIdx].items.join(', ')}`;
+        const isShown = !!revealedConnections[gIdx];
+        if (isShown) {
+          div.innerHTML = `<span><strong>${wall.groups[gIdx].category}:</strong> ${wall.groups[gIdx].items.join(', ')}</span>`;
+        } else {
+          div.innerHTML = `<span><strong>Group ${order + 1} (${wall.groups[gIdx].items.join(', ')})</strong></span><span style="font-style:italic; opacity:0.85;">Click to reveal connection</span>`;
+        }
+        div.onclick = () => {
+          revealedConnections[gIdx] = !revealedConnections[gIdx];
+          renderWall();
+        };
         list.appendChild(div);
       });
+    }
+
+    function revealAllConnections() {
+      solvedGroups.forEach(gIdx => { revealedConnections[gIdx] = true; });
+      renderWall();
     }
 
     function toggleTile(idx) {
@@ -781,14 +906,14 @@
           if (a.solved && b.solved) return solvedGroups.indexOf(a.group) - solvedGroups.indexOf(b.group);
           return 0;
         });
-        msg.textContent = 'Correct group!';
+        msg.textContent = 'Correct group! Click the coloured bar below when ready to reveal the connection.';
         if (solvedGroups.length === 2) document.getElementById('wall-lives').textContent = lives;
         if (solvedGroups.length === 3) {
           const remainingGroup = [0, 1, 2, 3].find(g => !solvedGroups.includes(g));
           solvedGroups.push(remainingGroup);
           wallTiles.forEach(t => (t.solved = true));
           pauseWallTimer();
-          msg.textContent = 'Wall solved!';
+          msg.textContent = 'Wall solved! Click each bar below to reveal the connections.';
         }
       } else {
         msg.textContent = 'Not a group.';
@@ -860,19 +985,19 @@
           btn.disabled = true;
 
           text.onclick = () => {
-            if (btn.disabled) {
+            if (btn.disabled && text.textContent.startsWith('Click to reveal')) {
               text.style.color = 'var(--text)';
               text.style.fontStyle = 'normal';
               text.style.cursor = 'default';
               text.textContent = c.prompt;
               btn.disabled = false;
-              if (!roundTimers.r4.interval && roundTimers.r4.seconds > 0) {
-                startRoundTimer('r4', 90);
-              }
+              resetRoundTimer('r4', 10);
+              startRoundTimer('r4', 10);
             }
           };
 
           btn.onclick = () => {
+            pauseRoundTimer('r4');
             text.textContent = `${c.prompt}  →  ${c.answer}`;
             btn.disabled = true;
           };
@@ -886,6 +1011,18 @@
     }
 
     /* ---------- Form Creator ---------- */
+    function handleMediaUpload(event, roundKey, qIdx, cIdx) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        data[roundKey][qIdx].clues[cIdx] = reader.result;
+        renderForm();
+        setMsg(`Loaded ${file.name} inline as data URI. (Tip: for large MP3s/images, upload to media/ on GitHub and type media/${file.name} instead!)`);
+      };
+      reader.readAsDataURL(file);
+    }
+
     function renderForm() {
       document.getElementById('form-title').value = data.title || '';
 
@@ -893,15 +1030,28 @@
       const f1 = document.getElementById('form-r1');
       f1.innerHTML = '';
       (data.round1_connections || []).forEach((q, idx) => {
+        const qType = q.type || 'text';
         const card = document.createElement('div');
         card.className = 'form-card';
         card.innerHTML = `
-          <div class="q-header" style="margin-bottom:6px;">
-            <strong>Q${idx + 1}</strong>
+          <div class="q-header" style="margin-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong>Q${idx + 1}</strong>
+              <select onchange="data.round1_connections[${idx}].type=this.value; renderForm();" style="padding:4px 8px; font-size:0.85rem;">
+                <option value="text" ${qType === 'text' ? 'selected' : ''}>Text</option>
+                <option value="image" ${qType === 'image' ? 'selected' : ''}>Image</option>
+                <option value="audio" ${qType === 'audio' ? 'selected' : ''}>Audio / Music</option>
+              </select>
+            </div>
             <button class="small danger" onclick="data.round1_connections.splice(${idx},1); renderForm();">Remove</button>
           </div>
           <div class="grid-4">
-            ${[0,1,2,3].map(i => `<input type="text" placeholder="Clue ${i+1}" value="${escAttr(q.clues[i]||'')}" oninput="data.round1_connections[${idx}].clues[${i}]=this.value">`).join('')}
+            ${[0,1,2,3].map(i => `
+              <div style="display:flex; flex-direction:column; gap:4px;">
+                <input type="text" placeholder="${qType === 'text' ? `Clue ${i+1}` : `media/clue${i+1}.${qType === 'image' ? 'jpg' : 'mp3'}`}" value="${escAttr(q.clues[i]||'')}" oninput="data.round1_connections[${idx}].clues[${i}]=this.value">
+                ${qType !== 'text' ? `<label style="font-size:0.75rem; color:var(--accent); cursor:pointer;">Upload file <input type="file" accept="${qType}/* " style="display:none;" onchange="handleMediaUpload(event, 'round1_connections', ${idx}, ${i})"></label>` : ''}
+              </div>
+            `).join('')}
           </div>
           <input type="text" placeholder="Connection / Answer" value="${escAttr(q.answer||'')}" oninput="data.round1_connections[${idx}].answer=this.value">
         `;
@@ -912,15 +1062,28 @@
       const f2 = document.getElementById('form-r2');
       f2.innerHTML = '';
       (data.round2_sequences || []).forEach((q, idx) => {
+        const qType = q.type || 'text';
         const card = document.createElement('div');
         card.className = 'form-card';
         card.innerHTML = `
-          <div class="q-header" style="margin-bottom:6px;">
-            <strong>Q${idx + 1}</strong>
+          <div class="q-header" style="margin-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong>Q${idx + 1}</strong>
+              <select onchange="data.round2_sequences[${idx}].type=this.value; renderForm();" style="padding:4px 8px; font-size:0.85rem;">
+                <option value="text" ${qType === 'text' ? 'selected' : ''}>Text</option>
+                <option value="image" ${qType === 'image' ? 'selected' : ''}>Image</option>
+                <option value="audio" ${qType === 'audio' ? 'selected' : ''}>Audio / Music</option>
+              </select>
+            </div>
             <button class="small danger" onclick="data.round2_sequences.splice(${idx},1); renderForm();">Remove</button>
           </div>
           <div class="grid-3">
-            ${[0,1,2].map(i => `<input type="text" placeholder="Clue ${i+1}" value="${escAttr(q.clues[i]||'')}" oninput="data.round2_sequences[${idx}].clues[${i}]=this.value">`).join('')}
+            ${[0,1,2].map(i => `
+              <div style="display:flex; flex-direction:column; gap:4px;">
+                <input type="text" placeholder="${qType === 'text' ? `Clue ${i+1}` : `media/seq${i+1}.${qType === 'image' ? 'jpg' : 'mp3'}`}" value="${escAttr(q.clues[i]||'')}" oninput="data.round2_sequences[${idx}].clues[${i}]=this.value">
+                ${qType !== 'text' ? `<label style="font-size:0.75rem; color:var(--accent); cursor:pointer;">Upload file <input type="file" accept="${qType}/*" style="display:none;" onchange="handleMediaUpload(event, 'round2_sequences', ${idx}, ${i})"></label>` : ''}
+              </div>
+            `).join('')}
           </div>
           <input type="text" placeholder="4th in sequence & explanation" value="${escAttr(q.answer||'')}" oninput="data.round2_sequences[${idx}].answer=this.value">
         `;
@@ -996,12 +1159,12 @@
 
     function addR1() {
       if (!data.round1_connections) data.round1_connections = [];
-      data.round1_connections.push({ clues: ['', '', '', ''], answer: '' });
+      data.round1_connections.push({ type: 'text', clues: ['', '', '', ''], answer: '' });
       renderForm();
     }
     function addR2() {
       if (!data.round2_sequences) data.round2_sequences = [];
-      data.round2_sequences.push({ clues: ['', '', ''], answer: '' });
+      data.round2_sequences.push({ type: 'text', clues: ['', '', ''], answer: '' });
       renderForm();
     }
     function addWall() {
